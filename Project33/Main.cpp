@@ -184,7 +184,7 @@ bool readInt(int& value) {
 	return true;
 }
 
-/*Device* findDevice(vector<Device>& devices, int id) {
+Device* findDevice(vector<Device>& devices, int id) {
 
 	for (auto& c : devices) {
 		if (c.id == id) {
@@ -193,35 +193,8 @@ bool readInt(int& value) {
 	}
 	return nullptr;
 }
-*/
 
-//搜尋設備只是為了操作設備，並不需要取得設備的所有權。不需要改成 unique_ptr<Device>
-Device* findDevice(vector<unique_ptr<Device>>& devices, int id) {
-	for (auto& c : devices) {
-		Device* target = c.get();
-		if (target->id == id) {
-			return target;
-		}
-	}
-	return nullptr;
-}
-Device* selectDevice(vector<unique_ptr<Device>>& devices) {
-	int id;
 
-	cout << "請輸入要操作的 Device ID: ";
-	if (!readInt(id)) {
-		return nullptr;
-	}
-	Device* target = findDevice(devices, id);
-	if (!target) {
-		cout << "找不到設備" << endl;
-		return nullptr;
-	}
-
-	return target;
-
-}
-/*
 Device* selectDevice(vector<Device>& devices) {
 	int id;
 	
@@ -237,195 +210,9 @@ Device* selectDevice(vector<Device>& devices) {
 
 	return target;
 }
-*/
-	/*Motor m(1, "Motor", 1000);
-	Device* p = &m;
-
-	p->start();    // 正確
-	p->showRPM();  // 編譯錯誤，因為Device沒有showRPM這個function 
 	
-	int* p;
-
-	if (true) { //stack 離開作用域時，自動結束生命週期。
-		int a = 10;
-		p = &a;
-	} 
-	if (true) { //heap 不會因為離開作用域而自動銷毀，通常需要 delete 或智慧指標管理。
-		p = new int(10); 
-	}
-
-	cout << *p << endl;
-	delete p;
-	
-	
-	
-	*/
-	/*vector<unique_ptr<Device>> devices;
-	unique_ptr<Device> p1 = make_unique<Motor>(1, "Motor", 1000);
-	unique_ptr<Device> p2 = make_unique<Camera>(2, "Camera", "1920x4080");
-
-	devices.push_back(move(p1)); //unique_ptr 不能直接複製，只允許轉移所有權 p1變Nullptr device[0]->motor
-	devices.push_back(move(p2));
-
-	for (auto& c : devices) {
-		c->start();
-	}
-
-	for (auto& c : devices) {
-		c->stop();
-	}
-
-	for (auto& c : devices) {
-		c->show_status();
-	}*/
-	
-int main() {
-	//vector<Device*> devices;
-
+	int main(){
 	int num;
-	int id;
-	string name;
-	vector<unique_ptr<Device>> device;
-
-	menu();
-	while (true) {
-		cout << "請輸入您決定的Action: ";
-		if (!readInt(num)) {
-			continue;
-		}
-		if (num < 0 || num>7) {
-			cout << "無效輸入，請重新選擇0~7的數字" << endl;
-			cout << endl;
-			continue;
-		}
-
-
-		switch (num) {
-		case op::start: {
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->start();
-			break;
-		}
-
-		case op::show_status: {
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->show_status();
-			break;
-		}
-		case op::stop: {
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->stop();
-			break;
-		}
-		case op::exitt:
-			cout << "結束" << endl;
-			return 0;
-
-		case op::trigger_error: {
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->Trigger_error();
-			break;
-		}
-		case op::reset: {
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->reset();
-			break;
-		}
-		case op::add_device: {
-			cout << "請輸入device id: ";
-
-			if (!readInt(id)) {
-				continue;
-			}
-			cout << endl;
-			Device* target = findDevice(device, id);
-			if (target != nullptr) {
-				cout << "id已存在" << endl;
-				break;
-			}
-
-			cout << "請輸入device name: ";
-			cin >> name;
-			cout << endl;
-
-			cout << "請選擇設備類型 :" << endl;
-			cout << "1. Motor" << endl;
-			cout << "2. Camera" << endl;
-			int choice, rpm;
-			string resolution;
-			cout << endl;
-			cout << "請選擇 : ";
-			if (!readInt(choice)) {
-				continue;
-			}
-			switch (choice) {
-			case 1:
-				cout << "請輸入RPM : ";
-				if (!readInt(rpm)) {
-					continue;
-				}
-				cout << endl;
-				if(rpm>0) device.push_back(make_unique<Motor>(id, name, rpm));
-				break;
-			case 2:
-				cout << "請輸入解析度 : ";
-				cin >> resolution;
-				cout << endl;
-				device.push_back(make_unique<Camera>(id, name,resolution));
-				break;
-			default:
-				cout << "無效的設備類型" << endl;
-				continue;
-			}
-			cout << "新增設備成功" << endl;
-			break;
-		}
-
-		case op::show_device:
-			cout << "所有的設備" << endl;
-
-			cout << left << setw(6) << "ID"
-				<< setw(15) << "Name"
-				<< "Status" << endl;
-			cout << string(30, '-') << endl;
-			// 走訪並讀取物件（加上 const & 避免複製整個物件）
-			for (const auto& c : device) {
-				c->show();
-				c->show_status();
-			}
-			break;
-		}
-
-
-	}
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	/*int num;
 	int id;
 	string name;
 	vector<Device> device;
@@ -520,6 +307,4 @@ int main() {
 	}
 	
 	}
-	*/
-
-
+	
