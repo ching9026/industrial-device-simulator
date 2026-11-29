@@ -301,7 +301,12 @@ int main() {
 					continue;
 				}
 				cout << endl;
-				if (rpm > 0) device.push_back(make_unique<Motor>(id, name, rpm));
+				if (rpm < 0) {
+					cout << "轉速不可為負數" << endl;
+					continue;
+				}
+				
+				device.push_back(make_unique<Motor>(id, name, rpm));
 				break;
 			case 2:
 				cout << "請輸入解析度 : ";
