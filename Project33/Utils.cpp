@@ -1,0 +1,126 @@
+#include "Utils.h"
+#include <iostream>
+#include <limits>
+#include <memory>
+#include <iomanip>
+using namespace std;
+void menu() {
+	cout << "請輸入數字0~7決定接下來的Action" << endl;
+	cout << "0代表start" << endl;
+	cout << "1代表show_status" << endl;
+	cout << "2代表stop" << endl;
+	cout << "3代表exit" << endl;
+	cout << "4代表發生異常" << endl;
+	cout << "5代表reset" << endl;
+	cout << "6新增設備" << endl;
+	cout << "7顯示所有設備" << endl;
+}
+
+bool readInt(int& value) {
+	if (!(cin >> value)) {
+		cout << "無效輸入，請不要輸入和數字無關的內容" << endl;
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n'); //清掉殘留的非數字字元
+		return false;
+	}
+	return true;
+}
+
+//搜尋設備只是為了操作設備，並不需要取得設備的所有權。不需要改成 unique_ptr<Device>
+Device* findDevice(vector<unique_ptr<Device>>& devices, int id) {
+	for (auto& c : devices) {
+		Device* target = c.get();
+		if (target->id == id) {
+			return target;
+		}
+	}
+	return nullptr;
+}
+Device* selectDevice(vector<unique_ptr<Device>>& devices) {
+	int id;
+
+	cout << "請輸入要操作的 Device ID: ";
+	if (!readInt(id)) {
+		return nullptr;
+	}
+	Device* target = findDevice(devices, id);
+	if (!target) {
+		cout << "找不到設備" << endl;
+		return nullptr;
+	}
+
+	return target;
+
+}
+
+void addDevice(vector<unique_ptr<Device>>& devices) {
+	int id;
+	string name;
+	cout << "請輸入device id: ";
+
+	if (!readInt(id)) {
+		return;
+	}
+	cout << endl;
+	Device* target = findDevice(devices, id);
+	if (target != nullptr) {
+		cout << "id已存在" << endl;
+		return;
+	}
+
+	cout << "請輸入device name: ";
+	cin >> name;
+	cout << endl;
+
+	cout << "請選擇設備類型 :" << endl;
+	cout << "1. Motor" << endl;
+	cout << "2. Camera" << endl;
+	int choice, rpm;
+	string resolution;
+	cout << endl;
+	cout << "請選擇 : ";
+	if (!readInt(choice)) {
+		return;
+	}
+	switch (choice) {
+	case 1:
+		cout << "請輸入RPM : ";
+		if (!readInt(rpm)) {
+			return;
+		}
+		cout << endl;
+		if (rpm < 0) {
+			cout << "轉速不可為負數" << endl;
+			return;
+		}
+
+		devices.push_back(make_unique<Motor>(id, name, rpm));
+		break;
+	case 2:
+		cout << "請輸入解析度 : ";
+		cin >> resolution;
+		cout << endl;
+		devices.push_back(make_unique<Camera>(id, name, resolution));
+		break;
+	default:
+		cout << "無效的設備類型" << endl;
+		return;
+	}
+	cout << "新增設備成功" << endl;
+
+}
+
+//是要pass by reference 不是pass by value，原因是:unique_ptr 不允許複製，因為它只能有一個擁有者。
+void showDevices(const vector<unique_ptr<Device>>& device) { //const限制不能修改vector
+	cout << "所有的設備" << endl;
+
+	cout << left << setw(6) << "ID"
+		<< setw(15) << "Name"
+		<< "Status" << endl;
+	cout << string(30, '-') << endl;
+	// 走訪並讀取物件（加上 const & 避免複製整個物件）
+	for (const auto& c : device) {
+		c->show();
+		c->show_status();
+	}
+}
