@@ -1,10 +1,12 @@
 #include <iostream>
 #include <vector>
 #include <memory>
+#include <fstream>
 
 //"Motor.h"和"Camera.h"不用放在main 因為建立 Motor 的邏輯已移到 Utils.cpp
 #include "Device.h"
 #include "Utils.h"
+#include "Logger.h"
 using namespace std;
 
 
@@ -21,8 +23,36 @@ enum op {
 
 
 int main() {
+	
+	/*ofstream file("device.log", ios::app);
+	file << "System started" << endl;
+	file << "Motor started" << endl;
+	file << "Camera started" << endl;
+	file.close();*/
 
-	int num;
+	writeLog("System started");
+	writeLog("Logger test");
+
+	//// ios::app -> 新的資料會寫在檔案的尾端，而不會覆蓋原本的內容
+	//ofstream file("device.log", ios::app);
+	//int rpm;
+	//if (!file.is_open()) {
+	//	cout << "檔案開啟失敗" << endl;
+	//	return 1; //程式執行失敗
+	//}
+	//
+
+	//while (cin >> rpm) {
+	//	if (rpm < 0) {
+	//		cout << "rpm不可是負數" << endl;
+	//		continue;
+	//	}
+	//	file << "Motor RPM: " << rpm << endl;
+	//}
+	//file.close();
+
+
+	/*int num;
 	vector<unique_ptr<Device>> device;
 
 	menu();
@@ -85,5 +115,5 @@ int main() {
 		}
 
 
-	}
+	}*/
 }
