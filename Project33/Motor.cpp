@@ -21,6 +21,7 @@ bool Motor::start() {
 
 	if (Device::start()) {
 		cout << "目前轉速 : " << rpm << " RPM" << endl;
+		cout << name << " 正在運轉" << endl;
 		return true;
 	}
 	return false;

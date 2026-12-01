@@ -16,6 +16,7 @@ void Camera::capture() const {
 bool Camera::start()  {
 	if (Device::start()) {
 		cout << "相機解析度 : " << resolution << endl;
+		cout << name << " 正在運轉" << endl;
 		return true;
 	}
 	return false;

@@ -3,6 +3,9 @@
 #include <limits>
 #include <memory>
 #include <iomanip>
+
+#include "Logger.h"
+#include "Device.h"
 using namespace std;
 void menu() {
 	cout << "請輸入數字0~7決定接下來的Action" << endl;
@@ -14,6 +17,7 @@ void menu() {
 	cout << "5代表reset" << endl;
 	cout << "6新增設備" << endl;
 	cout << "7顯示所有設備" << endl;
+	cout << "8顯示log歷史紀錄" << endl;
 }
 
 bool readInt(int& value) {
@@ -65,6 +69,8 @@ void addDevice(vector<unique_ptr<Device>>& devices) {
 	Device* target = findDevice(devices, id);
 	if (target != nullptr) {
 		cout << "id已存在" << endl;
+		writeLog(LogLevel::WARNING,
+			"Device ID " + to_string(id) + " 已存在");
 		return;
 	}
 
@@ -83,7 +89,7 @@ void addDevice(vector<unique_ptr<Device>>& devices) {
 		return;
 	}
 	switch (choice) {
-	case 1:
+	case 1:{
 		cout << "請輸入RPM : ";
 		if (!readInt(rpm)) {
 			return;
@@ -91,23 +97,28 @@ void addDevice(vector<unique_ptr<Device>>& devices) {
 		cout << endl;
 		if (rpm < 0) {
 			cout << "轉速不可為負數" << endl;
+			writeLog(LogLevel::WARNING, "轉速不可為負數");
 			return;
 		}
 
 		devices.push_back(make_unique<Motor>(id, name, rpm));
 		break;
-	case 2:
+	}
+	case 2:{
 		cout << "請輸入解析度 : ";
 		cin >> resolution;
 		cout << endl;
 		devices.push_back(make_unique<Camera>(id, name, resolution));
 		break;
+	}
 	default:
 		cout << "無效的設備類型" << endl;
+		writeLog(LogLevel::WARNING, "無效的設備類型");
 		return;
 	}
+	string log = "Device " + to_string(id) + " - " + name + " " + "新增成功";
 	cout << "新增設備成功" << endl;
-
+	writeLog(LogLevel::INFO, log);
 }
 
 //是要pass by reference 不是pass by value，原因是:unique_ptr 不允許複製，因為它只能有一個擁有者。
