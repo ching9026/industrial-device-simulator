@@ -26,3 +26,11 @@ bool Motor::start() {
 	}
 	return false;
 }
+string Motor::serialize() const{
+	string message;
+
+	message = "Motor,"+to_string(id) + "," + name + "," + to_string(rpm);
+	
+	
+	return message;
+}

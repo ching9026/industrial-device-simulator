@@ -25,7 +25,9 @@ public:
 	virtual void stop();
 	void show_status() const;
 	void show() const;
-	
+	//pure vitrual function
+	virtual std::string serialize() const = 0;
+
 protected:
 	//因為未來 Motor 和 Camera 可能也會需要記錄自己的事件，所以 protected 比較適合
 	void logevent(LogLevel level, const std::string& message) const;

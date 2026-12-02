@@ -11,5 +11,5 @@ public:
 	void setResolution(std::string c);
 	void capture() const;
 	bool start() override;
-
+	std::string serialize() const override;
 };

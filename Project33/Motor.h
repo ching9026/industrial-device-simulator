@@ -11,7 +11,7 @@ public:
 	void setRPM(int r);
 	void showRPM() const;
 	bool start() override;
-
+	std::string serialize() const override;
 
 
 };

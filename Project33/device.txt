@@ -1,0 +1,4 @@
+Motor,1,motor1,1000
+Camera,2,camera1,1920x1080
+Motor,12,motor10,0
+Camera,13,camera3,3840x2160

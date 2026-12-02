@@ -12,12 +12,14 @@ using namespace std;
 //LogLevel這次不用call by reference ，因為資料量小，複製成本低
 void writeLog(LogLevel level,const string& message) {
 	
-	
+	//system_clock::now()：取得系統目前時間，回傳 time_point。
 	auto now = chrono::system_clock::now();
+	//to_time_t(now)：將 time_point 轉成 time_t
 	time_t currentTime = chrono::system_clock::to_time_t(now);
-	//tm是struct裡面包含了日期與時間的各個欄位。
-	tm localTime{};
-	localtime_s(&localTime, &currentTime);
+	//tm是struct裡面包含了日期與時間的各個欄位。 
+	tm localTime{}; 
+	//將 time_t 轉換為本地日期時間，寫入 tm 結構。
+	localtime_s(&localTime, &currentTime); 
 	
 	string level_str;
 	switch (level) {

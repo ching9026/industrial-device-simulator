@@ -21,3 +21,12 @@ bool Camera::start()  {
 	}
 	return false;
 }
+string Camera::serialize() const {
+	string message;
+
+	message = "Camera," + to_string(id) + "," + name + "," + resolution;
+
+
+	return message;
+
+}

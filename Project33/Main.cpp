@@ -2,12 +2,13 @@
 #include <vector>
 #include <memory>
 #include <fstream>
-
-
+#include <sstream>
+#include <string>
 //"Motor.h"和"Camera.h"不用放在main 因為建立 Motor 的邏輯已移到 Utils.cpp
 #include "Device.h"
 #include "Utils.h"
 #include "Logger.h"
+#include "Storage.h"
 using namespace std;
 
 
@@ -25,10 +26,33 @@ enum op {
 
 
 int main() {
-	
+	/*Motor motor(1, "motor", 1000);
+	cout << motor.serialize() << endl;
+	Camera camera(2, "camera", "1920x1080");
+	cout << camera.serialize() << endl;*/
 
+	/*string message = "MOTOR,1,motor,1000";
+	stringstream ss(message);
+	
+	string type,id, name,rpm;
+	getline(ss, type, ',');
+	getline(ss, id, ',');
+	getline(ss, name, ',');
+	getline(ss, rpm, ',');
+	int deviceId = stoi(id);
+	int motorRpm = stoi(rpm);
+
+	//ss >> type >> id >> name >> rpm; 這只能適用在資料用空白分隔
+	cout << type << "," << deviceId << "," << name << "," << motorRpm << endl;
+*/
+
+
+
+	
 	int num;
 	vector<unique_ptr<Device>> device;
+
+	loadDevices(device);
 	menu();
 	while (true) {
 		cout << "請輸入您決定的Action: ";
@@ -64,6 +88,7 @@ int main() {
 		}
 		case op::exitt:
 			cout << "結束" << endl;
+			saveDevices(device);
 			return 0;
 
 		case op::trigger_error: {
