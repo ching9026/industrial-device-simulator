@@ -36,6 +36,9 @@
     <ClCompile Include="Storage.cpp">
       <Filter>來源檔案</Filter>
     </ClCompile>
+    <ClCompile Include="ApiClient.cpp">
+      <Filter>來源檔案</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Device.h">
@@ -54,6 +57,15 @@
       <Filter>標頭檔</Filter>
     </ClInclude>
     <ClInclude Include="Storage.h">
+      <Filter>標頭檔</Filter>
+    </ClInclude>
+    <ClInclude Include="httplib.h">
+      <Filter>標頭檔</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\Downloads\json.hpp">
+      <Filter>標頭檔</Filter>
+    </ClInclude>
+    <ClInclude Include="ApiClient.h">
       <Filter>標頭檔</Filter>
     </ClInclude>
   </ItemGroup>

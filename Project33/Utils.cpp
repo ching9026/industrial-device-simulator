@@ -18,6 +18,7 @@ void menu() {
 	cout << "6新增設備" << endl;
 	cout << "7顯示所有設備" << endl;
 	cout << "8顯示log歷史紀錄" << endl;
+	cout << "9刪除設備" << endl;
 }
 
 bool readInt(int& value) {
@@ -134,4 +135,25 @@ void showDevices(const vector<unique_ptr<Device>>& device) { //const限制不能
 		c->show();
 		c->show_status();
 	}
+}
+// iterator是指向unique_ptr  *it->unique_ptr **it->Device物件
+void deleteDevice(vector<unique_ptr<Device>>& devices) {
+	int id;
+	cout << "請輸入欲刪除的id : ";
+	if (!readInt(id)) {
+		return;
+	}
+
+	for (auto it = devices.begin(); it != devices.end(); it++) {
+		//if((**it).id == id)
+		if ((*it)->id == id) {
+			string name = (*it)->name;
+			devices.erase(it);
+			cout <<id << "刪除成功" << endl;
+			writeLog(LogLevel::INFO, "Device " + to_string(id) +" - "+name + " 刪除成功");
+			return;
+		}
+	}
+	cout << "找不到設備" << endl;
+
 }

@@ -26,6 +26,8 @@ bool Motor::start() {
 	}
 	return false;
 }
+
+//物件轉換成可以儲存或傳輸的資料格式
 string Motor::serialize() const{
 	string message;
 

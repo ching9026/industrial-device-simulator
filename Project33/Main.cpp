@@ -4,12 +4,18 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+
+
 //"Motor.h"和"Camera.h"不用放在main 因為建立 Motor 的邏輯已移到 Utils.cpp
 #include "Device.h"
 #include "Utils.h"
 #include "Logger.h"
 #include "Storage.h"
+#include "httplib.h"
+#include "json.hpp"
+#include "ApiClient.h"
 using namespace std;
+using json = nlohmann::json;
 
 
 enum op {
@@ -21,32 +27,18 @@ enum op {
 	reset = 5,
 	add_device = 6,
 	show_device = 7,
-	show_history=8
+	show_history=8,
+	delete_device =9
 };
 
 
 int main() {
-	/*Motor motor(1, "motor", 1000);
-	cout << motor.serialize() << endl;
-	Camera camera(2, "camera", "1920x1080");
-	cout << camera.serialize() << endl;*/
 
-	/*string message = "MOTOR,1,motor,1000";
-	stringstream ss(message);
-	
-	string type,id, name,rpm;
-	getline(ss, type, ',');
-	getline(ss, id, ',');
-	getline(ss, name, ',');
-	getline(ss, rpm, ',');
-	int deviceId = stoi(id);
-	int motorRpm = stoi(rpm);
+	/*/getDevicesFromServer();
 
-	//ss >> type >> id >> name >> rpm; 這只能適用在資料用空白分隔
-	cout << type << "," << deviceId << "," << name << "," << motorRpm << endl;
-*/
+	addDeviceToServer(6, "Motor6", 3500);
 
-
+	getDevicesFromServer();*/
 
 	
 	int num;
@@ -59,8 +51,8 @@ int main() {
 		if (!readInt(num)) {
 			continue;
 		}
-		if (num < 0 || num>8) {
-			cout << "無效輸入，請重新選擇0~8的數字" << endl;
+		if (num < 0 || num>9) {
+			cout << "無效輸入，請重新選擇0~9的數字" << endl;
 			cout << endl;
 			continue;
 		}
@@ -115,9 +107,13 @@ int main() {
 			showLogs();
 			break;
 
+		case op::delete_device:
+			deleteDevice(device);
+			break;
 		}
 		
 		
 
 	}
+	
 }
