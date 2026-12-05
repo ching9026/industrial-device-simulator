@@ -27,8 +27,10 @@ enum op {
 	reset = 5,
 	add_device = 6,
 	show_device = 7,
-	show_history=8,
-	delete_device =9
+	show_history = 8,
+	delete_device = 9,
+	sort_device = 10,
+	update_device =11
 };
 
 
@@ -51,8 +53,8 @@ int main() {
 		if (!readInt(num)) {
 			continue;
 		}
-		if (num < 0 || num>9) {
-			cout << "無效輸入，請重新選擇0~9的數字" << endl;
+		if (num < 0 || num>11) {
+			cout << "無效輸入，請重新選擇0~11的數字" << endl;
 			cout << endl;
 			continue;
 		}
@@ -110,8 +112,18 @@ int main() {
 		case op::delete_device:
 			deleteDevice(device);
 			break;
+
+		case op::sort_device:
+			sortDevices(device);
+			break;
+
+		case op::update_device:
+			updateDevice(device);
+			break;
+
+
+
 		}
-		
 		
 
 	}

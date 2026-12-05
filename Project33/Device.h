@@ -24,7 +24,9 @@ public:
 	virtual bool start();
 	virtual void stop();
 	void show_status() const;
-	void show() const;
+	//因為看不到value(rpm,resolution)
+	//void show() const;
+	virtual void show() const;
 	//pure vitrual function
 	virtual std::string serialize() const = 0;
 

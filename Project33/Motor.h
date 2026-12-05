@@ -8,11 +8,11 @@ private:
 public:
 	Motor(int i, std::string n, int r);
 
-	void setRPM(int r);
+	bool setRPM(int r);
 	void showRPM() const;
 	bool start() override;
 	std::string serialize() const override;
-
+	void show() const override;
 
 };
 

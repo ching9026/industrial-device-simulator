@@ -8,8 +8,9 @@ private:
 public:
 	Camera(int i, std::string n, std::string s);
 
-	void setResolution(std::string c);
+	bool setResolution(const std::string& c);
 	void capture() const;
 	bool start() override;
 	std::string serialize() const override;
+	void show() const override;
 };

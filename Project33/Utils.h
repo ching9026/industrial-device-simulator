@@ -14,3 +14,9 @@ void addDevice(std::vector<std::unique_ptr<Device>>& devices);
 void showDevices(const std::vector<std::unique_ptr<Device>>& device);
 
 void deleteDevice(std::vector<std::unique_ptr<Device>>& devices);
+
+Device* findDevice(std::vector<std::unique_ptr<Device>>& devices, int id);
+
+void sortDevices(std::vector<std::unique_ptr<Device>>& devices);
+
+void updateDevice(std::vector<std::unique_ptr<Device>>& devices);

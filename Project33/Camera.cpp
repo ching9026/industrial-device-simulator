@@ -1,11 +1,18 @@
 #include "Camera.h"
 #include <iostream>
+#include <iomanip>
 using namespace std;
 
 Camera::Camera(int i, string n, string s) : Device(i, n), resolution(s) {}
 
-void Camera::setResolution(string c) {
+bool Camera::setResolution(const string& c) {
+	
+	if (c.empty()) {
+		return false;
+	}
 	resolution = c;
+
+	return true;
 }
 
 void Camera::capture() const {
@@ -16,7 +23,6 @@ void Camera::capture() const {
 bool Camera::start()  {
 	if (Device::start()) {
 		cout << "相機解析度 : " << resolution << endl;
-		cout << name << " 正在運轉" << endl;
 		return true;
 	}
 	return false;
@@ -28,5 +34,13 @@ string Camera::serialize() const {
 
 
 	return message;
+
+}
+
+void Camera::show() const { //拿掉 endl，改用 setw 對齊欄位，讓游標停在同一行
+	Device::show();
+
+	cout << left
+		<< setw(20) << (resolution);
 
 }

@@ -1,16 +1,17 @@
 #include "Motor.h"
 #include <iostream>
-
+#include <iomanip>
 using namespace std;
 
 Motor::Motor(int i, string n, int r) : Device(i, n), rpm(r) {}
 
-void Motor::setRPM(int r) {
+bool Motor::setRPM(int r) {
 	if (r < 0) {
-		cout << "參數不合法" << endl;
-		return;
+		return false;
 	}
-	else rpm = r;
+
+	rpm = r;
+	return true;
 }
 void Motor::showRPM() const {
 	cout << rpm << endl;
@@ -21,7 +22,6 @@ bool Motor::start() {
 
 	if (Device::start()) {
 		cout << "目前轉速 : " << rpm << " RPM" << endl;
-		cout << name << " 正在運轉" << endl;
 		return true;
 	}
 	return false;
@@ -35,4 +35,12 @@ string Motor::serialize() const{
 	
 	
 	return message;
+}
+
+void Motor::show() const { //拿掉 endl，改用 setw 對齊欄位，讓游標停在同一行
+	Device::show();
+
+	cout << left
+		<< setw(20) << (to_string(rpm) + " RPM");
+
 }

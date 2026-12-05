@@ -3,10 +3,14 @@
 #include <limits>
 #include <memory>
 #include <iomanip>
+#include <algorithm>
+
 
 #include "Logger.h"
 #include "Device.h"
 using namespace std;
+
+
 void menu() {
 	cout << "請輸入數字0~7決定接下來的Action" << endl;
 	cout << "0代表start" << endl;
@@ -19,6 +23,8 @@ void menu() {
 	cout << "7顯示所有設備" << endl;
 	cout << "8顯示log歷史紀錄" << endl;
 	cout << "9刪除設備" << endl;
+	cout << "10排序設備" << endl;
+	cout << "11更新設備的內容" << endl;
 }
 
 bool readInt(int& value) {
@@ -32,6 +38,7 @@ bool readInt(int& value) {
 }
 
 //搜尋設備只是為了操作設備，並不需要取得設備的所有權。不需要改成 unique_ptr<Device>
+/*
 Device* findDevice(vector<unique_ptr<Device>>& devices, int id) {
 	for (auto& c : devices) {
 		Device* target = c.get();
@@ -41,6 +48,23 @@ Device* findDevice(vector<unique_ptr<Device>>& devices, int id) {
 	}
 	return nullptr;
 }
+*/
+
+// (*it).get() 是取得smart pointer指到物件的位置->設備物件的位址 Device*
+Device* findDevice(vector<unique_ptr<Device>>& devices, int id) {
+	auto it = find_if(devices.begin(), devices.end(),
+		[id](const unique_ptr<Device>& c) {
+			return c->id == id;
+		}
+	);
+	if (it != devices.end()) {
+		return (*it).get();
+	}
+
+
+	return nullptr;
+}
+
 Device* selectDevice(vector<unique_ptr<Device>>& devices) {
 	int id;
 
@@ -126,24 +150,41 @@ void addDevice(vector<unique_ptr<Device>>& devices) {
 void showDevices(const vector<unique_ptr<Device>>& device) { //const限制不能修改vector
 	cout << "所有的設備" << endl;
 
-	cout << left << setw(6) << "ID"
-		<< setw(15) << "Name"
+	cout << left << setw(8) << "ID"
+		<< setw(22) << "Name"
+		<< setw(20) << "Value"
 		<< "Status" << endl;
-	cout << string(30, '-') << endl;
+	cout << string(65, '-') << endl;
 	// 走訪並讀取物件（加上 const & 避免複製整個物件）
 	for (const auto& c : device) {
 		c->show();
 		c->show_status();
 	}
 }
-// iterator是指向unique_ptr  *it->unique_ptr **it->Device物件
+// iterator是指向unique_ptr  *it->unique_ptr **it->Device物件 Device& 設備物件本身
 void deleteDevice(vector<unique_ptr<Device>>& devices) {
 	int id;
 	cout << "請輸入欲刪除的id : ";
 	if (!readInt(id)) {
 		return;
 	}
+	auto it = find_if(devices.begin(), devices.end(),
+		[id](const unique_ptr<Device>& c) {
+			return c->id == id;
+		}
+	);
+	if (it != devices.end()) {
+		string name = (*it)->name;
+		devices.erase(it);
+		cout << id << "刪除成功" << endl;
+		writeLog(LogLevel::INFO, "Device " + to_string(id) + " - " + name + " 刪除成功");
+		
+	}
+	else cout << "找不到設備" << endl;
+	
 
+
+	/*
 	for (auto it = devices.begin(); it != devices.end(); it++) {
 		//if((**it).id == id)
 		if ((*it)->id == id) {
@@ -155,5 +196,123 @@ void deleteDevice(vector<unique_ptr<Device>>& devices) {
 		}
 	}
 	cout << "找不到設備" << endl;
+	*/
+}
+
+void sortDevices(vector<unique_ptr<Device>>& devices) {
+	int choice;
+	
+	cout << "請選擇排序方式： " << endl;
+	cout << "1. 依照設備 ID 升冪排序" << endl;
+	cout << "2. 依照設備 ID 降冪排序" << endl;
+	cout << "3. 依照設備名稱升冪排序" << endl;
+	cout << "4. 依照設備名稱降冪排序" << endl;
+
+	cout << "請輸入選項：";
+	if (!readInt(choice)) {
+		return;
+	}
+	switch (choice) {
+	case 1 :
+		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
+			return a->id < b->id;
+			}
+
+		);
+		break;
+	case 2 :
+		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
+			return a->id > b->id;
+			}
+
+		);
+		break;
+
+	case 3:
+		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
+			return (a->name) < (b->name);
+			}
+
+		);
+		break;
+	case 4:
+		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
+			return (a->name) > (b->name);
+			}
+
+		);
+		break;
+	default:
+		cout << "不合法的選項" << endl;
+		return;
+	}
+
+	showDevices(devices);
+
+}
+
+void updateDevice(vector<unique_ptr<Device>>& devices) {
+	int id;
+
+	cout << "請輸入設備id : ";
+	if (!readInt(id)) {
+		return;
+	}
+	cout << endl;
+	Device* target = findDevice(devices, id);
+	if (target == nullptr) {
+		cout << "找不到設備" << endl;
+		return;
+	}
+
+	Motor* motor = dynamic_cast<Motor*>(target);
+	Camera* camera = dynamic_cast<Camera*>(target);
+	
+	int rpm;
+	string resolution;
+
+	if (motor != nullptr) {
+		cout << "請輸入要將rpm設置為 : ";
+		if (!readInt(rpm)) {
+			return;
+		}
+		if (motor->setRPM(rpm)) {
+			cout << "Device " + to_string(id) + " - " + target->name
+				+ " RPM 修改為 : " + to_string(rpm) << endl;
+			writeLog(LogLevel::INFO,
+				"Device " + to_string(id) + " - " + target->name
+				+ " RPM 修改為 : " + to_string(rpm));
+		}
+		else {
+			cout << "RPM 修改失敗" << endl;
+			writeLog(LogLevel::WARNING, "RPM 參數不合法");
+		}
+		
+	}
+	else if (camera != nullptr) {
+		cout << "請輸入要將解析度設置為 : ";
+		
+		if (!(cin >> resolution)) {
+			cout << "輸入不合法" << endl;
+			return;
+		}
+
+		if (camera->setResolution(resolution)) {
+			cout << "Device " + to_string(id) + " - " + target->name
+				+ " 解析度修改為 : " + resolution << endl;
+			writeLog(LogLevel::INFO,
+				"Device " + to_string(id) + " - " + target->name
+				+ " 解析度修改為 : " + resolution);
+		}
+		else {
+			cout << "解析度修改失敗" << endl;
+			writeLog(LogLevel::WARNING, "解析度參數不合法");
+		}
+		
+		
+	}
+	else {
+		writeLog(LogLevel::WARNING, "修改不合法");
+	}
 
 }

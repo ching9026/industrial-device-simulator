@@ -84,8 +84,8 @@ void Device::show_status() const { //代表此成員函式不能修改物件的�
 }
 
 void Device::show() const { //拿掉 endl，改用 setw 對齊欄位，讓游標停在同一行
-	cout << left << setw(6) << id
-		<< setw(15) << name;
+	cout << left << setw(8) << id
+		<< setw(22) << name;
 }
 
 void Device::logevent (LogLevel level, const string& message) const {
