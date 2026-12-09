@@ -71,3 +71,44 @@ void addDeviceToServer(int id, const string& name, int rpm) {
 	}
 
 }
+
+void updateDeviceStatus(int id, const string& status) {
+	
+	
+	httplib::Client client("127.0.0.1", 8000);
+	string path = "/device/" + to_string(id) + "/status";
+	
+	json device = {
+		{"status",status}
+	};
+	string body = device.dump();
+	
+
+	auto response = client.Patch(
+		path,
+		body,
+		"application/json"
+	);
+	if (response) {
+		if (response->status == 200) {
+			cout << "設備狀態更新成功" << endl;
+		}
+		else if (response->status == 404) {
+			cout << "設備ID已存在" << endl;
+		}
+		else if (response->status == 422) {
+			cout << "設備資料不合法" << endl;
+		}
+		else {
+			cout << "其他HTTP錯誤" << endl;
+		}
+
+		cout << response->status << endl;
+		cout << response->body << endl;
+	}
+	else {
+		cout << "無有效 Response" << endl;
+	}
+
+	
+}

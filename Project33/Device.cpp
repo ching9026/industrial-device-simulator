@@ -93,3 +93,7 @@ void Device::logevent (LogLevel level, const string& message) const {
 	cout << log << endl;
 	writeLog(level, log);
 }
+
+status Device::getState() const {
+	return state;
+}

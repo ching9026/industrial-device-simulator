@@ -3,15 +3,18 @@
 #include <chrono>
 #include <ctime>
 #include <iomanip>
+#include <mutex> //可能有兩個 Thread 同時呼叫 writeLog()。
+
 #include "Logger.h"
 
 using namespace std;
 
-
+static mutex logMutex; //static 是為了讓這個 Mutex 的名稱只在 Logger.cpp 所屬的 Translation Unit 內可見，其他模組不需要直接操作它。
 
 //LogLevel這次不用call by reference ，因為資料量小，複製成本低
 void writeLog(LogLevel level,const string& message) {
-	
+	lock_guard<mutex> guard(logMutex);
+
 	//system_clock::now()：取得系統目前時間，回傳 time_point。
 	auto now = chrono::system_clock::now();
 	//to_time_t(now)：將 time_point 轉成 time_t
@@ -51,6 +54,8 @@ void writeLog(LogLevel level,const string& message) {
 }
 
 void showLogs() {
+	lock_guard<mutex> guard(logMutex);
+
 	string message;
 
 	ifstream file("device.log");

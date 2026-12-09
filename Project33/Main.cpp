@@ -4,8 +4,9 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-
-
+#include <thread>
+#include <functional>
+#include <atomic>
 //"Motor.h"和"Camera.h"不用放在main 因為建立 Motor 的邏輯已移到 Utils.cpp
 #include "Device.h"
 #include "Utils.h"
@@ -14,6 +15,7 @@
 #include "httplib.h"
 #include "json.hpp"
 #include "ApiClient.h"
+#include "Monitor.h"
 using namespace std;
 using json = nlohmann::json;
 
@@ -34,19 +36,26 @@ enum op {
 };
 
 
+
+
 int main() {
 
-	/*/getDevicesFromServer();
+	/*getDevicesFromServer();
 
-	addDeviceToServer(6, "Motor6", 3500);
+	updateDeviceStatus(1, "RUNNING");
 
 	getDevicesFromServer();*/
 
 	
 	int num;
 	vector<unique_ptr<Device>> device;
+	mutex deviceMutex;
 
 	loadDevices(device);
+
+	atomic <bool> running{ true };
+	thread monitor(monitorTask, ref(running),cref(device),ref(deviceMutex));
+
 	menu();
 	while (true) {
 		cout << "請輸入您決定的Action: ";
@@ -62,63 +71,97 @@ int main() {
 
 		switch (num) {
 		case op::start: {
-			Device* target = selectDevice(device);
-			if (target != nullptr)
+			int id;
+			if (!inputDeviceId(id)) {
+				break;
+			}
+			lock_guard<mutex> guard(deviceMutex);
+
+			//Device* target = selectDevice(device);
+			Device* target = findDevice(device, id);
+			if (target != nullptr) {
 				target->start();
+			}	
 			break;
 		}
 
 		case op::show_status: {
-			Device* target = selectDevice(device);
+			int id;
+			if (!inputDeviceId(id)) {
+				break;
+			}
+			lock_guard<mutex> guard(deviceMutex);
+
+			Device* target = findDevice(device, id);
 			if (target != nullptr)
 				target->show_status();
 			break;
 		}
 		case op::stop: {
+			int id;
+			if (!inputDeviceId(id)) {
+				break;
+			}
+			lock_guard<mutex> guard(deviceMutex);
 			Device* target = selectDevice(device);
 			if (target != nullptr)
 				target->stop();
 			break;
 		}
 		case op::exitt:
-			cout << "結束" << endl;
+			
+			running.store(false);
+			monitor.join();
 			saveDevices(device);
+			cout << "結束" << endl;
 			return 0;
 
 		case op::trigger_error: {
+			int id;
+			if (!inputDeviceId(id)) {
+				break;
+			}
+			lock_guard<mutex> guard(deviceMutex);
 			Device* target = selectDevice(device);
 			if (target != nullptr)
 				target->Trigger_error();
 			break;
 		}
 		case op::reset: {
+			int id;
+			if (!inputDeviceId(id)) {
+				break;
+			}
+			lock_guard<mutex> guard(deviceMutex);
 			Device* target = selectDevice(device);
 			if (target != nullptr)
 				target->reset();
 			break;
 		}
 		case op::add_device: {
-			addDevice(device);
+			addDevice(device,deviceMutex);
 			break;
 		}
 
-		case op::show_device:
+		case op::show_device: {
+			lock_guard<mutex> guard(deviceMutex);
 			showDevices(device);
 			break;
+		}
 		case op::show_history:
 			showLogs();
 			break;
 
 		case op::delete_device:
-			deleteDevice(device);
+			deleteDevice(device,deviceMutex);
 			break;
 
 		case op::sort_device:
-			sortDevices(device);
+			sortDevices(device,deviceMutex);
 			break;
 
 		case op::update_device:
-			updateDevice(device);
+			updateDevice(device,deviceMutex);
 			break;
 
 
