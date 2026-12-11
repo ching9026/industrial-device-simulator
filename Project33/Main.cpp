@@ -1,174 +1,114 @@
 #include <iostream>
-#include <vector>
-#include <memory>
-#include <fstream>
-#include <sstream>
-#include <string>
-#include <thread>
-#include <functional>
-#include <atomic>
-//"Motor.h"和"Camera.h"不用放在main 因為建立 Motor 的邏輯已移到 Utils.cpp
-#include "Device.h"
-#include "Utils.h"
-#include "Logger.h"
-#include "Storage.h"
-#include "httplib.h"
-#include "json.hpp"
-#include "ApiClient.h"
-#include "Monitor.h"
+#include <cassert>
+#include "Motor.h"
+#include "Camera.h"
+
 using namespace std;
-using json = nlohmann::json;
 
+template <typename T, typename F>
+void testDevice(T& device, F getActual) {
 
-enum op {
-	start = 0,
-	show_status = 1,
-	stop = 2,
-	exitt = 3,
-	trigger_error = 4,
-	reset = 5,
-	add_device = 6,
-	show_device = 7,
-	show_history = 8,
-	delete_device = 9,
-	sort_device = 10,
-	update_device =11
-};
+    cout << "\n===== Testing " << device.name << " =====" << endl;
 
+    // Test 1：初始狀態
+    assert(device.getState() == status::IDLE);
+    assert(device.getTemperature() == 30.0);
+    assert(getActual() == 0);
+    cout << "[PASS] Initial State" << endl;
 
+    // Test 2：啟動設備
+    bool started = device.start();
+    assert(started);
+    cout << "[PASS] Start Device" << endl;
 
+    // Test 3：持續模擬，直到超溫
+    for (int i = 0; i < 1000; i++) {
+        device.simulate();
+
+        if (device.getState() == status::ERROR) {
+            break;
+        }
+    }
+
+    assert(device.getState() == status::ERROR);
+    assert(device.getTemperature() >= 80.0);
+    assert(getActual() == 0);
+    cout << "[PASS] Automatic Overheat Detection" << endl;
+
+    // Test 4：ERROR 時降溫、停止累計運轉時間
+    double oldTemp = device.getTemperature();
+    double oldRuntime = device.getTotalRunTime();
+
+    device.simulate();
+
+    assert(device.getTemperature() < oldTemp);
+    assert(device.getTotalRunTime() == oldRuntime);
+    cout << "[PASS] Error Cooling and Runtime" << endl;
+
+    // Test 5：Reset 後嘗試在高溫下啟動
+    device.reset();
+
+    assert(device.getState() == status::IDLE);
+    assert(device.getTemperature() > 60.0);
+
+    started = device.start();
+    assert(!started);
+    assert(device.getState() == status::IDLE);
+    cout << "[PASS] Restart Protection" << endl;
+
+    // Test 6：冷卻至安全溫度
+    for (int i = 0; i < 1000; i++) {
+        if (device.getTemperature() <= 60.0) {
+            break;
+        }
+
+        device.simulate();
+    }
+
+    assert(device.getTemperature() <= 60.0);
+
+    started = device.start();
+    assert(started);
+    assert(device.getState() == status::RUNNING);
+    cout << "[PASS] Safe Restart" << endl;
+
+    // Test 7：停止設備並持續降溫
+    device.stop();
+
+    for (int i = 0; i < 1000; i++) {
+        device.simulate();
+    }
+
+    assert(device.getTemperature() == 30.0);
+    assert(getActual() == 0);
+    cout << "[PASS] Minimum Temperature" << endl;
+
+    // Test 8：手動觸發異常
+    started = device.start();
+    assert(started);
+
+    device.Trigger_error();
+    device.simulate();
+
+    assert(device.getState() == status::ERROR);
+    assert(getActual() == 0);
+    cout << "[PASS] Manual Error" << endl;
+
+    cout << "===== ALL TESTS PASSED =====" << endl;
+}
 
 int main() {
 
-	/*getDevicesFromServer();
+    Motor motor(9001, "TestMotor", 3000);
+    Camera camera(9002, "TestCamera", "1920x1080");
 
-	updateDeviceStatus(1, "RUNNING");
+    testDevice(motor, [&]() {
+        return motor.getActualRPM();
+        });
 
-	getDevicesFromServer();*/
+    testDevice(camera, [&]() {
+        return camera.getActualFPS();
+        });
 
-	
-	int num;
-	vector<unique_ptr<Device>> device;
-	mutex deviceMutex;
-
-	loadDevices(device);
-
-	atomic <bool> running{ true };
-	thread monitor(monitorTask, ref(running),cref(device),ref(deviceMutex));
-
-	menu();
-	while (true) {
-		cout << "請輸入您決定的Action: ";
-		if (!readInt(num)) {
-			continue;
-		}
-		if (num < 0 || num>11) {
-			cout << "無效輸入，請重新選擇0~11的數字" << endl;
-			cout << endl;
-			continue;
-		}
-
-
-		switch (num) {
-		case op::start: {
-			int id;
-			if (!inputDeviceId(id)) {
-				break;
-			}
-			lock_guard<mutex> guard(deviceMutex);
-
-			//Device* target = selectDevice(device);
-			Device* target = findDevice(device, id);
-			if (target != nullptr) {
-				target->start();
-			}	
-			break;
-		}
-
-		case op::show_status: {
-			int id;
-			if (!inputDeviceId(id)) {
-				break;
-			}
-			lock_guard<mutex> guard(deviceMutex);
-
-			Device* target = findDevice(device, id);
-			if (target != nullptr)
-				target->show_status();
-			break;
-		}
-		case op::stop: {
-			int id;
-			if (!inputDeviceId(id)) {
-				break;
-			}
-			lock_guard<mutex> guard(deviceMutex);
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->stop();
-			break;
-		}
-		case op::exitt:
-			
-			running.store(false);
-			monitor.join();
-			saveDevices(device);
-			cout << "結束" << endl;
-			return 0;
-
-		case op::trigger_error: {
-			int id;
-			if (!inputDeviceId(id)) {
-				break;
-			}
-			lock_guard<mutex> guard(deviceMutex);
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->Trigger_error();
-			break;
-		}
-		case op::reset: {
-			int id;
-			if (!inputDeviceId(id)) {
-				break;
-			}
-			lock_guard<mutex> guard(deviceMutex);
-			Device* target = selectDevice(device);
-			if (target != nullptr)
-				target->reset();
-			break;
-		}
-		case op::add_device: {
-			addDevice(device,deviceMutex);
-			break;
-		}
-
-		case op::show_device: {
-			lock_guard<mutex> guard(deviceMutex);
-			showDevices(device);
-			break;
-		}
-		case op::show_history:
-			showLogs();
-			break;
-
-		case op::delete_device:
-			deleteDevice(device,deviceMutex);
-			break;
-
-		case op::sort_device:
-			sortDevices(device,deviceMutex);
-			break;
-
-		case op::update_device:
-			updateDevice(device,deviceMutex);
-			break;
-
-
-
-		}
-		
-
-	}
-	
+    return 0;
 }

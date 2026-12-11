@@ -238,12 +238,19 @@ void showDevices(const vector<unique_ptr<Device>>& device) { //const限制不能
 
 	cout << left << setw(8) << "ID"
 		<< setw(22) << "Name"
-		<< setw(20) << "Value"
+		<< setw(15) << "Target"
+		<< setw(15) << "Actual"
+		<< setw(12) << "Temp"
+		<< setw(14) <<"Runtime(s)"
 		<< "Status" << endl;
-	cout << string(65, '-') << endl;
+	cout << string(100, '-') << endl;
 	// 走訪並讀取物件（加上 const & 避免複製整個物件）
 	for (const auto& c : device) {
 		c->show();
+
+		cout << fixed << setprecision(2)
+			<< setw(14) << (to_string(c->getTotalRunTime())+" s");
+
 		c->show_status();
 	}
 }

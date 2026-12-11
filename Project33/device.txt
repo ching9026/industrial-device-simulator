@@ -1,7 +1,7 @@
 Motor,103,CoolingMotor,1200
 Motor,105,ConveyorMotor,3000
 Motor,108,SpindleMotor,4500
-Motor,109,BackupMotor,0
+Motor,109,BackupMotor,2000
 Motor,110,TransferMotor,2000
 Camera,201,PositionCamera,1280x720
 Camera,203,InspectionCamera,3840x2160

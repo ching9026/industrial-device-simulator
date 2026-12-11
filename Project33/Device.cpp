@@ -9,11 +9,17 @@ using namespace std;
 
 Device::Device(int i, string n) : id(i), name(n) {}
 
-void Device::Trigger_error() {
+void Device::Trigger_error(const string& reason) {
 	
 	if (state == status::RUNNING) {
 		state = status::ERROR;
-		logevent(LogLevel::ERROR, "機台發生異常");
+
+		auto endTime = chrono::steady_clock::now();
+		auto elapsed = endTime - startTime;
+
+		totalRunTime += elapsed;
+
+		logevent(LogLevel::ERROR, "機台發生異常，原因: " + reason);
 	}
 	else {
 		logevent(LogLevel::WARNING, "因為不是在RUNNING，所以目前不會出現異常狀態");
@@ -48,6 +54,7 @@ bool Device::start() {
 		return false;
 	}
 	else {
+		startTime = chrono::steady_clock::now();
 		state = status::RUNNING;
 		logevent(LogLevel::INFO, "開始運轉");
 		return true;
@@ -60,6 +67,12 @@ void Device::stop() {
 	}
 	else if (state == status::RUNNING) {
 		state = status::IDLE;
+
+		auto endTime = chrono::steady_clock::now();
+		auto elapsed = endTime - startTime;
+
+		totalRunTime += elapsed;
+
 		logevent(LogLevel::INFO, "暫時停止");
 	}
 	else {
@@ -96,4 +109,20 @@ void Device::logevent (LogLevel level, const string& message) const {
 
 status Device::getState() const {
 	return state;
+}
+
+double Device::getTotalRunTime() const {
+
+	auto total = totalRunTime;
+
+	if (state == status::RUNNING) {
+
+		auto endTime = chrono::steady_clock::now();
+		auto elapsed = endTime - startTime;
+
+		total += elapsed;
+
+
+	}
+	return chrono::duration<double>(total).count();
 }
