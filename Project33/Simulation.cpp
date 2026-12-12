@@ -1,32 +1,19 @@
-#include "Simulation.h"
-
-
-#include <iostream>
-#include <atomic>
-#include <vector>
-#include <memory>
-#include <mutex>
 #include <thread>
 #include <chrono>
 
+#include "Simulation.h"
 using namespace std;
 
 
 
 void simulationTask(
-    atomic<bool>& running,
-    vector<unique_ptr<Device>>& devices,
-    mutex& deviceMutex) {
+    std::atomic<bool>& running,
+    DeviceManager& manager) {
 
     while (running.load()) {
+
+        manager.simulateAll();
         
-        {
-            lock_guard <mutex> guard(deviceMutex);
-            for (const auto& c : devices) {
-                c->simulate();
-            }
-        }
-   
         this_thread::sleep_for(chrono::milliseconds(1000));
     }
 }

@@ -4,9 +4,9 @@
 #include <memory>
 #include <vector>
 
-#include "Device.h"
+#include "DeviceManager.h"
 
-
-void monitorTask(std::atomic<bool>& running,
-	const std::vector<std::unique_ptr<Device>>&devices,
-	std::mutex& deviceMutex);
+void monitorTask(
+    std::atomic<bool>& running,
+    const DeviceManager& manager
+);
