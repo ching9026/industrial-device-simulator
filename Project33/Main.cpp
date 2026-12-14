@@ -1,12 +1,7 @@
 #include <iostream>
-#include <vector>
-#include <memory>
-#include <sstream>
-#include <string>
 #include <thread>
 #include <functional>
 #include <atomic>
-#include <random>
 
 
 
@@ -20,6 +15,7 @@
 #include "ApiClient.h"
 #include "Monitor.h"
 #include "Simulation.h"
+#include "DeviceManager.h"
 using namespace std;
 using json = nlohmann::json;
 
@@ -53,17 +49,15 @@ int main() {
 
 	getDevicesFromServer();
 	*/
-
+	DeviceManager manager;
 
 	int num;
-	vector<unique_ptr<Device>> device;
-	mutex deviceMutex;
 
-	loadDevices(device);
+	manager.load();
 
 	atomic <bool> running{ true };
-	thread monitor(monitorTask, ref(running), cref(device), ref(deviceMutex));
-	thread simulation(simulationTask, ref(running), ref(device), ref(deviceMutex));
+	thread monitor(monitorTask, ref(running), cref(manager));
+	thread simulation(simulationTask, ref(running), ref(manager));
 
 	menu();
 	while (true) {
@@ -84,13 +78,7 @@ int main() {
 			if (!inputDeviceId(id)) {
 				break;
 			}
-			lock_guard<mutex> guard(deviceMutex);
-
-			//Device* target = selectDevice(device);
-			Device* target = findDevice(device, id);
-			if (target != nullptr) {
-				target->start();
-			}
+			manager.startDevice(id);
 			break;
 		}
 
@@ -99,11 +87,7 @@ int main() {
 			if (!inputDeviceId(id)) {
 				break;
 			}
-			lock_guard<mutex> guard(deviceMutex);
-
-			Device* target = findDevice(device, id);
-			if (target != nullptr)
-				target->show_status();
+			manager.showDeviceStatus(id);
 			break;
 		}
 		case op::stop: {
@@ -111,10 +95,7 @@ int main() {
 			if (!inputDeviceId(id)) {
 				break;
 			}
-			lock_guard<mutex> guard(deviceMutex);
-			Device* target = findDevice(device, id);
-			if (target != nullptr)
-				target->stop();
+			manager.stopDevice(id);
 			break;
 		}
 		case op::exitt:
@@ -122,7 +103,7 @@ int main() {
 			running.store(false);
 			monitor.join();
 			simulation.join();
-			saveDevices(device);
+			manager.save();
 			cout << "結束" << endl;
 			return 0;
 
@@ -131,10 +112,7 @@ int main() {
 			if (!inputDeviceId(id)) {
 				break;
 			}
-			lock_guard<mutex> guard(deviceMutex);
-			Device* target = findDevice(device, id);
-			if (target != nullptr)
-				target->Trigger_error();
+			manager.triggerError(id);
 			break;
 		}
 		case op::reset: {
@@ -142,20 +120,16 @@ int main() {
 			if (!inputDeviceId(id)) {
 				break;
 			}
-			lock_guard<mutex> guard(deviceMutex);
-			Device* target = findDevice(device, id);
-			if (target != nullptr)
-				target->reset();
+			manager.resetDevice(id);
 			break;
 		}
 		case op::add_device: {
-			addDevice(device, deviceMutex);
+			addDevice(manager);
 			break;
 		}
 
 		case op::show_device: {
-			lock_guard<mutex> guard(deviceMutex);
-			showDevices(device);
+			manager.showDevices();
 			break;
 		}
 		case op::show_history:
@@ -163,15 +137,15 @@ int main() {
 			break;
 
 		case op::delete_device:
-			deleteDevice(device, deviceMutex);
+			deleteDevice(manager);
 			break;
 
 		case op::sort_device:
-			sortDevices(device, deviceMutex);
+			sortDevices(manager);
 			break;
 
 		case op::update_device:
-			updateDevice(device, deviceMutex);
+			updateDevice(manager);
 			break;
 
 

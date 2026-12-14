@@ -19,6 +19,13 @@ struct DeviceStatistics {
 	std::size_t errorCount = 0;
 };
 
+enum class DeviceType {
+	MOTOR,
+	CAMERA,
+	NOT_FOUND,
+	UNKNOWN
+};
+
 class DeviceManager {
 	private:
 
@@ -27,11 +34,13 @@ class DeviceManager {
 		//普通的 deviceMutex 在 const Member Function 中會被視為 const，而上鎖需要修改 Mutex 的內部狀態。
 		mutable std::mutex deviceMutex;
 
+		Device* findDevice(int id);
+
 	public:
 		//讓編譯器產生預設建構子
 		DeviceManager() = default;
 
-		Device* findDevice(int id);
+		
 		bool startDevice(int id);
 		void stopDevice(int id);
 		void resetDevice(int id);
@@ -50,4 +59,9 @@ class DeviceManager {
 		void simulateAll();
 
 		DeviceStatistics getStatistics() const;
+
+		void load();
+		void save() const;
+
+		DeviceType getDeviceType(int id);
 };

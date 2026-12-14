@@ -1,6 +1,5 @@
 #include "Storage.h"
 #include "Device.h"
-#include "Utils.h"
 #include "Motor.h"
 #include "Camera.h"
 #include <iostream>
@@ -9,6 +8,7 @@
 #include <fstream>
 #include <sstream>
 #include <exception>
+#include <algorithm>
 using namespace std;
 
 
@@ -62,7 +62,24 @@ void loadDevices(vector<unique_ptr<Device>>& devices) {
 				cout << "數字格式錯誤" << endl;
 				continue;
 			}
+
+			/*
+			Storage 真的需要取得 Device* 嗎？
 			if (findDevice(devices, deviceId)) {
+				cout << deviceId << "已存在" << endl;
+				continue;
+			}
+			*/
+
+			bool exists = any_of(
+				devices.begin(),
+				devices.end(),
+				[deviceId](const unique_ptr<Device>& c) {
+					return c->id == deviceId;
+				}
+			);
+
+			if (exists) {
 				cout << deviceId << "已存在" << endl;
 				continue;
 			}

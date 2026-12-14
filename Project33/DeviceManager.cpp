@@ -10,6 +10,7 @@
 #include "DeviceManager.h"
 #include "Motor.h"
 #include "Camera.h"
+#include "Storage.h"
 using namespace std;
 
 
@@ -310,4 +311,30 @@ DeviceStatistics DeviceManager::getStatistics() const {
 	}
 
 	return stats;
+}
+
+void DeviceManager::load() {
+	lock_guard<mutex> guard(deviceMutex);
+	loadDevices(devices);
+}
+
+void DeviceManager::save() const {
+	lock_guard<mutex> guard(deviceMutex);
+	saveDevices(devices);
+}
+
+DeviceType DeviceManager::getDeviceType(int id) {
+	lock_guard<mutex> guard(deviceMutex);
+
+	Device* target = findDevice(id);
+	
+	if (target == nullptr) return DeviceType::NOT_FOUND;
+
+	Motor* motor = dynamic_cast<Motor*> (target);
+	if (motor != nullptr) return DeviceType::MOTOR;
+	Camera* camera = dynamic_cast<Camera*> (target);
+	if (camera != nullptr) return DeviceType::CAMERA;
+
+	return DeviceType::UNKNOWN;
+
 }
