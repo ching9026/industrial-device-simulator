@@ -30,5 +30,7 @@ public:
 
 	void simulate() override;
 
-};
+	bool isRecoveryConditionMet() const override;
 
+
+};

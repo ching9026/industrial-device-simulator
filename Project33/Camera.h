@@ -29,4 +29,6 @@ public:
 	double getTemperature() const;
 
 	void simulate() override ;
+
+	bool isRecoveryConditionMet() const override;
 };

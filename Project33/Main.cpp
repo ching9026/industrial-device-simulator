@@ -32,7 +32,9 @@ enum op {
 	show_history = 8,
 	delete_device = 9,
 	sort_device = 10,
-	update_device = 11
+	update_device = 11,
+	set_auto_recovery =12,
+	reset_retry_count = 13
 };
 
 
@@ -65,8 +67,8 @@ int main() {
 		if (!readInt(num)) {
 			continue;
 		}
-		if (num < 0 || num>11) {
-			cout << "無效輸入，請重新選擇0~11的數字" << endl;
+		if (num < 0 || num>13) {
+			cout << "無效輸入，請重新選擇0~13的數字" << endl;
 			cout << endl;
 			continue;
 		}
@@ -148,8 +150,13 @@ int main() {
 			updateDevice(manager);
 			break;
 
+		case op::set_auto_recovery:
+			setAutoRecovery(manager);
+			break;
 
-
+		case op::reset_retry_count:
+			resetRetryCount(manager);
+			break;
 		}
 
 

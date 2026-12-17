@@ -25,6 +25,8 @@ void menu() {
 	cout << "9刪除設備" << endl;
 	cout << "10排序設備" << endl;
 	cout << "11更新設備的內容" << endl;
+	cout << "12設定自動恢復功能" << endl;
+	cout << "13重置設備重試次數" << endl;
 }
 
 bool readInt(int& value) {
@@ -231,5 +233,52 @@ void updateDevice(DeviceManager& manager) {
 
 }
 
+void setAutoRecovery(DeviceManager& manager) {
+	int id;
+	int choice;
+	
+	if (!inputDeviceId(id)) return;
 
+	cout << "1.啟用自動恢復" << endl;
+	cout << "2.關閉自動恢復" << endl;
 
+	cout << "請輸入選項 : ";
+
+	if(!readInt(choice)) return;
+
+	if (choice != 1 && choice != 2) {
+		cout << "無效選項" << endl;
+		return;
+	}
+
+	bool option = (choice == 1);
+
+	
+	if (manager.setAutoRecoveryEnabled(id, option)) {
+		if (option) {
+			cout << "啟用自動恢復成功 !" << endl;
+		}
+		else {
+			cout << "關閉自動恢復成功" << endl;
+		}
+	}
+	else {
+		cout << "找不到設備，設定失敗 !" << endl;
+	}
+
+}
+
+void resetRetryCount(DeviceManager& manager) {
+	int id;
+	
+	if (!inputDeviceId(id)) return;
+	
+	if (manager.resetDeviceRetryCount(id)) {
+		cout << "重置重試次數成功" << endl;
+	}
+	else {
+		cout << "找不到設備" << endl;
+	}
+	
+
+}

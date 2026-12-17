@@ -8,6 +8,18 @@ enum status {
 	ERROR
 };
 
+enum class FaultType {
+	NONE,
+	OVERHEAT,
+	MANUAL
+};
+
+struct RecoveryPolicy {
+	bool enabled = false;
+	int maxRetries = 3;
+	int retryIntervalSeconds = 10;
+};
+
 class Device {
 
 private:
@@ -15,10 +27,24 @@ private:
 
 	//本次開始運轉的時間點
 	std::chrono::steady_clock::time_point startTime;
-
+	
+	std::chrono::steady_clock::time_point faultTime{};
+	
 	//儲存之前已經累積的運轉時間
 	std::chrono::steady_clock::duration totalRunTime{};
 
+	FaultType faultType = FaultType::NONE;
+
+	RecoveryPolicy recoveryPolicy;
+	int retryCount = 0;
+
+	bool isCooldownComplete() const;
+
+	bool retryExhaustedNotified = false;
+	
+	void checkRetryExhausted();
+
+	bool recoveryCancelled = false;
 protected:
 	//因為未來 Motor 和 Camera 可能也會需要記錄自己的事件，所以 protected 比較適合
 	void logevent(LogLevel level, const std::string& message) const;
@@ -31,7 +57,10 @@ public:
 
 	virtual ~Device() = default;
 
-	void Trigger_error(const std::string& reason = "手動觸發異常");
+	void Trigger_error(
+		FaultType type = FaultType::MANUAL,
+		const std::string& reason = "手動觸發異常"
+	);
 	void reset();
 	virtual bool start();
 	virtual void stop();
@@ -48,4 +77,25 @@ public:
 
 	virtual void simulate() = 0;
 
+	FaultType getFaultType() const;
+
+	void setAutoRecoveryEnabled(bool enabled);
+	bool isAutoRecoveryEnabled() const;
+	int getRetryCount() const;
+
+	bool canAutoRecover() const;
+	virtual bool isRecoveryConditionMet() const = 0;
+
+	bool tryAutoRecover();
+
+	void resetRetryCount();
+	void cancelAutoRecovery();
+	void resumeAutoRecovery();
+
+	bool isRecoveryCancelled() const;
+	int getMaxRetries() const;
+
+	std::string getFaultTypeString() const;
+
+	std::string getRecoveryStatusString() const;
 };

@@ -64,4 +64,7 @@ class DeviceManager {
 		void save() const;
 
 		DeviceType getDeviceType(int id);
+
+		bool setAutoRecoveryEnabled(int id, bool enabled);
+		bool resetDeviceRetryCount(int id);
 };

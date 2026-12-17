@@ -18,3 +18,6 @@ void deleteDevice(DeviceManager& manager);
 void sortDevices(DeviceManager& manager);
 void updateDevice(DeviceManager& manager);
 bool inputDeviceId(int& id);
+
+void setAutoRecovery(DeviceManager& manager);
+void resetRetryCount(DeviceManager& manager);

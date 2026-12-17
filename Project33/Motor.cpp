@@ -96,7 +96,7 @@ void Motor::simulate() {
 
 		if (temperature >= maxTemperature) {
 
-			Trigger_error("溫度過高，目前溫度: "
+			Trigger_error(FaultType::OVERHEAT,"溫度過高，目前溫度: "
 				+ to_string(temperature) + "°C");
 			
 			actualRPM = 0;
@@ -111,4 +111,10 @@ void Motor::simulate() {
 		}
 		
 	}
+}
+
+bool Motor::isRecoveryConditionMet() const {
+
+	return temperature <= restartTemperature;
+
 }

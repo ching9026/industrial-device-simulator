@@ -37,7 +37,13 @@ bool DeviceManager::startDevice(int id) {
 		return false;
 	}
 
-	return target->start();
+
+	if (target->start()) {
+		target->resumeAutoRecovery();
+		return true;
+	}
+	
+	return false;
 }
 
 void DeviceManager::stopDevice(int id) {
@@ -51,6 +57,7 @@ void DeviceManager::stopDevice(int id) {
 	}
 
 	target->stop();
+	target->cancelAutoRecovery();
 }
 void DeviceManager::resetDevice(int id) {
 	lock_guard<mutex> guard(deviceMutex);
@@ -76,6 +83,7 @@ void DeviceManager::triggerError(int id) {
 	}
 
 	target->Trigger_error();
+	target->cancelAutoRecovery();
 }
 
 void DeviceManager::showDeviceStatus(int id) {
@@ -255,27 +263,42 @@ void DeviceManager::showDevices() {
 
 	cout << "所有的設備" << endl;
 
-	cout << left << setw(8) << "ID"
+	cout << left
+		<< setw(8) << "ID"
 		<< setw(22) << "Name"
 		<< setw(15) << "Target"
 		<< setw(15) << "Actual"
 		<< setw(12) << "Temp"
 		<< setw(14) << "Runtime(s)"
+		<< setw(12) << "Fault"
+		<< setw(14) << "Recovery"
+		<< setw(10) << "Retry"
 		<< "Status" << endl;
-	cout << string(100, '-') << endl;
-	// 走訪並讀取物件（加上 const & 避免複製整個物件）
+
+	cout << string(132, '-') << endl;
+
 	for (const auto& c : devices) {
+
 		c->show();
 
+		// 運轉時間
 		stringstream ss;
 		ss << fixed << setprecision(2)
 			<< c->getTotalRunTime() << " s";
 
-		cout << setw(14) << ss.str();
+		// 重試次數
+		string retry = to_string(c->getRetryCount())
+			+ "/"
+			+ to_string(c->getMaxRetries());
+
+		cout << left
+			<< setw(14) << ss.str()
+			<< setw(12) << c->getFaultTypeString()
+			<< setw(14) << c->getRecoveryStatusString()
+			<< setw(10) << retry;
 
 		c->show_status();
 	}
-
 }
 
 void DeviceManager::simulateAll() {
@@ -283,6 +306,7 @@ void DeviceManager::simulateAll() {
 
 	for (const auto& c : devices) {
 		c->simulate();
+		c->tryAutoRecover();
 	}
 }
 
@@ -337,4 +361,27 @@ DeviceType DeviceManager::getDeviceType(int id) {
 
 	return DeviceType::UNKNOWN;
 
+}
+
+bool DeviceManager::setAutoRecoveryEnabled(int id, bool enabled) {
+	lock_guard<mutex> guard(deviceMutex);
+
+	Device* target = findDevice(id);
+
+	if (target == nullptr) return false;
+
+	target->setAutoRecoveryEnabled(enabled);
+
+	return true;
+}
+
+bool DeviceManager::resetDeviceRetryCount(int id) {
+	lock_guard<mutex> guard(deviceMutex);
+
+	Device* target = findDevice(id);
+
+	if (target == nullptr) return false;
+
+	target->resetRetryCount();
+	return true;
 }

@@ -9,14 +9,16 @@ using namespace std;
 
 Device::Device(int i, string n) : id(i), name(n) {}
 
-void Device::Trigger_error(const string& reason) {
+void Device::Trigger_error(FaultType type,const string& reason) {
 	
 	if (state == status::RUNNING) {
 		state = status::ERROR;
-
+		faultType = type;
 		auto endTime = chrono::steady_clock::now();
 		auto elapsed = endTime - startTime;
 
+		// 記錄最近一次成功觸發異常的時間點
+		faultTime = endTime;
 		totalRunTime += elapsed;
 
 		logevent(LogLevel::ERROR, "機台發生異常，原因: " + reason);
@@ -34,6 +36,7 @@ void Device::reset() {
 	}
 	else if (state == status::ERROR) {
 		state = status::IDLE;
+		faultType = FaultType::NONE;
 		logevent(LogLevel::INFO, "機台重置成功");
 	}
 	else {
@@ -125,4 +128,163 @@ double Device::getTotalRunTime() const {
 
 	}
 	return chrono::duration<double>(total).count();
+}
+
+FaultType Device::getFaultType() const {
+
+	return faultType;
+
+}
+
+void Device::setAutoRecoveryEnabled(bool enabled) {
+
+	recoveryPolicy.enabled = enabled;
+}
+
+bool Device::isAutoRecoveryEnabled() const {
+	
+	return recoveryPolicy.enabled;
+}
+
+int Device::getRetryCount() const {
+
+	return retryCount;
+}
+
+bool Device::canAutoRecover() const {
+
+	return recoveryPolicy.maxRetries > retryCount &&
+		recoveryPolicy.enabled &&
+		state == status::ERROR &&
+		faultType == FaultType::OVERHEAT&&
+		isCooldownComplete()&&
+		isRecoveryConditionMet()&&
+		!recoveryCancelled;
+}
+
+bool Device::isCooldownComplete() const {
+
+	auto now = chrono::steady_clock::now();
+	auto elapsed = now - faultTime;
+
+	auto seconds = chrono::duration_cast<chrono::seconds>(elapsed).count();
+
+	return seconds >= recoveryPolicy.retryIntervalSeconds;
+
+}
+
+bool Device::tryAutoRecover() {
+
+	if (!canAutoRecover()) {
+
+		checkRetryExhausted();
+		return false;
+	}
+	retryCount++;
+	auto type = faultType;
+	logevent(LogLevel::INFO, "正在嘗試自動恢復");
+
+	reset();
+	
+	if (start()) {
+		logevent(LogLevel::INFO, "自動恢復成功");
+		return true;
+	}
+
+	//啟動不成功->原本的異常資訊已消失 回到IDLE
+	state = status::ERROR;
+	faultType = type;
+
+	// 更新異常時間，重新計算等待時間
+	faultTime = chrono::steady_clock::now();
+
+	logevent(LogLevel::WARNING, "自動恢復失敗");
+
+	checkRetryExhausted();
+
+	return false;
+}
+
+void Device::resetRetryCount() {
+
+	retryCount = 0;
+	retryExhaustedNotified = false;
+	logevent(LogLevel::INFO, "重試次數目前歸零");
+
+}
+
+void Device::checkRetryExhausted() {
+
+	/*
+	等價於
+	if (!recoveryPolicy.enabled ||
+		state != status::ERROR ||
+		faultType != FaultType::OVERHEAT ||
+		retryCount < recoveryPolicy.maxRetries ||
+		retryExhaustedNotified) 
+	*/
+
+
+	if (recoveryPolicy.enabled &&
+		state == status::ERROR &&
+		faultType == FaultType::OVERHEAT &&
+		retryCount >= recoveryPolicy.maxRetries &&
+		!retryExhaustedNotified) 
+	{
+		logevent(LogLevel::WARNING, "重試次數已達最大");
+		retryExhaustedNotified = true;
+	}
+		
+	
+}
+
+
+void Device::cancelAutoRecovery() {
+
+	recoveryCancelled = true;
+	logevent(LogLevel::INFO, "取消自動恢復");
+
+}
+
+void Device::resumeAutoRecovery() {
+	recoveryCancelled = false;
+	logevent(LogLevel::INFO, "已解除自動恢復取消狀態");
+}
+
+bool Device::isRecoveryCancelled() const {
+
+	return recoveryCancelled;
+	
+
+}
+
+int Device::getMaxRetries() const {
+
+	return recoveryPolicy.maxRetries;
+
+}
+
+string Device::getFaultTypeString() const {
+
+	switch (faultType) {
+	case FaultType::MANUAL:
+		return "MANUAL";
+	case FaultType::NONE:
+		return "NONE";
+	case FaultType::OVERHEAT:
+		return "OVERHEAT";
+	default:
+		return "UNKNOWN";
+	}
+}
+
+string Device::getRecoveryStatusString() const {
+
+
+	if (!recoveryPolicy.enabled) return "OFF";
+
+	if (recoveryCancelled) return "CANCELLED";
+
+	return "ON";
+
 }
