@@ -30,6 +30,10 @@ Device* DeviceManager::findDevice(int id) {
 
 bool DeviceManager::startDevice(int id) {
 	lock_guard<mutex> guard(deviceMutex);
+	if (emergencyStopped) {
+		writeLog(LogLevel::WARNING, "目前仍在緊急制動狀態");
+		return false;
+	}
 
 	Device* target = findDevice(id);
 
@@ -110,6 +114,10 @@ bool DeviceManager::addDevice(unique_ptr<Device> newDevice){
 
 	{
 		lock_guard<mutex> guard(deviceMutex);
+		if (emergencyStopped) {
+			writeLog(LogLevel::WARNING, "目前仍在緊急制動狀態");
+			return false;
+		}
 
 		Device* target = findDevice(id);
 
@@ -199,7 +207,6 @@ bool DeviceManager::sortDevices(SortOrder order) {
 	return true;
 }
 
-
 bool DeviceManager::updateMotorRPM(int id, int rpm) {
 	string log;
 	lock_guard<mutex> guard(deviceMutex);
@@ -228,6 +235,7 @@ bool DeviceManager::updateMotorRPM(int id, int rpm) {
 	return true;
 
 }
+
 bool DeviceManager::updateCameraResolution(int id, const std::string& resolution) {
 
 	string log;
@@ -261,6 +269,10 @@ bool DeviceManager::updateCameraResolution(int id, const std::string& resolution
 void DeviceManager::showDevices() {
 	lock_guard<mutex> guard(deviceMutex);
 
+	cout << "\nSystem Status: "
+		<< (emergencyStopped ? "EMERGENCY STOP" : "NORMAL")
+		<< endl;
+
 	cout << "所有的設備" << endl;
 
 	cout << left
@@ -273,6 +285,7 @@ void DeviceManager::showDevices() {
 		<< setw(12) << "Fault"
 		<< setw(14) << "Recovery"
 		<< setw(10) << "Retry"
+		<< setw(15) << "Maintenance"
 		<< "Status" << endl;
 
 	cout << string(132, '-') << endl;
@@ -291,12 +304,17 @@ void DeviceManager::showDevices() {
 			+ "/"
 			+ to_string(c->getMaxRetries());
 
+		string maintenance = c->isMaintenanceRequired()
+			? "REQUIRED"
+			: "NORMAL";
+
 		cout << left
 			<< setw(14) << ss.str()
 			<< setw(12) << c->getFaultTypeString()
 			<< setw(14) << c->getRecoveryStatusString()
-			<< setw(10) << retry;
-
+			<< setw(10) << retry
+			<< setw(15) << maintenance;
+			
 		c->show_status();
 	}
 }
@@ -306,7 +324,11 @@ void DeviceManager::simulateAll() {
 
 	for (const auto& c : devices) {
 		c->simulate();
-		c->tryAutoRecover();
+		if (emergencyStopped) {
+			c->tryAutoRecover();
+		}
+		
+		c->checkMaintenance();
 	}
 }
 
@@ -384,4 +406,75 @@ bool DeviceManager::resetDeviceRetryCount(int id) {
 
 	target->resetRetryCount();
 	return true;
+}
+
+bool DeviceManager::activateEmergencyStop() {
+	lock_guard<mutex> guard(deviceMutex);
+
+	if (emergencyStopped) return false;
+
+	emergencyStopped = true;
+	for (const auto& c : devices) {
+		if (c->getState() == status::RUNNING) {
+			c->stop();
+		}
+		c->cancelAutoRecovery();
+	}
+	writeLog(LogLevel::WARNING, "以啟用緊急停止");
+	return true;
+}
+
+bool DeviceManager::releaseEmergencyStop() {
+	lock_guard<mutex> guard(deviceMutex);
+
+	if (!emergencyStopped) return false;
+
+	emergencyStopped = false;
+
+	writeLog(LogLevel::INFO, "目前將緊急停止取消");
+	return true;
+}
+
+bool DeviceManager::isEmergencyStopActive() const {
+	lock_guard<mutex> guard(deviceMutex);
+	return emergencyStopped;
+
+}
+
+void DeviceManager::showDeviceHealth(int id) {
+	lock_guard<mutex> guard(deviceMutex);
+
+	Device* target = findDevice(id);
+	if (target == nullptr) {
+		cout << "找不到設備" << endl;
+		return;
+	}
+	
+	FaultStatistics stats = target->getFaultStatistics();
+
+	cout << "\n========== Device Health ==========" << endl;
+
+	cout << left
+		<< setw(24) << "Device ID" << ": " << target->id << endl
+		<< setw(24) << "Device Name" << ": " << target->name << endl;
+
+	cout << string(45, '-') << endl;
+
+	cout << left
+		<< setw(24) << "Total Faults" << ": " << stats.totalFaultCount << endl
+		<< setw(24) << "Overheat Faults" << ": " << stats.overheatCount << endl
+		<< setw(24) << "Manual Faults" << ": " << stats.manualFaultCount << endl
+		<< setw(24) << "Recovery Success" << ": " << stats.recoverySuccessCount << endl
+		<< setw(24) << "Recovery Failure" << ": " << stats.recoveryFailureCount << endl;
+
+	cout << string(45, '-') << endl;
+
+	cout << setw(24) << "Maintenance Status" << ": "
+		<< (target->isMaintenanceRequired()
+			? "REQUIRED"
+			: "NORMAL")
+		<< endl;
+
+	cout << string(45, '=') << endl;
+
 }

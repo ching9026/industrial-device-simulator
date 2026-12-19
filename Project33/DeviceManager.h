@@ -34,6 +34,8 @@ class DeviceManager {
 		//普通的 deviceMutex 在 const Member Function 中會被視為 const，而上鎖需要修改 Mutex 的內部狀態。
 		mutable std::mutex deviceMutex;
 
+		bool emergencyStopped = false;
+
 		Device* findDevice(int id);
 
 	public:
@@ -67,4 +69,10 @@ class DeviceManager {
 
 		bool setAutoRecoveryEnabled(int id, bool enabled);
 		bool resetDeviceRetryCount(int id);
+
+		bool activateEmergencyStop();
+		bool releaseEmergencyStop();
+		bool isEmergencyStopActive() const;
+
+		void showDeviceHealth(int id);
 };

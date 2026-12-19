@@ -27,6 +27,9 @@ void menu() {
 	cout << "11更新設備的內容" << endl;
 	cout << "12設定自動恢復功能" << endl;
 	cout << "13重置設備重試次數" << endl;
+	cout << "14啟用緊急停止" << endl;
+	cout << "15解除緊急停止" << endl;
+	cout << "16查看設備健康資訊" << endl;
 }
 
 bool readInt(int& value) {

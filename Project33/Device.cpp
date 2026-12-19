@@ -14,12 +14,24 @@ void Device::Trigger_error(FaultType type,const string& reason) {
 	if (state == status::RUNNING) {
 		state = status::ERROR;
 		faultType = type;
+
+
+		faultStats.totalFaultCount++;
+		if (type == FaultType::OVERHEAT) {
+			faultStats.overheatCount++;
+		}
+		else if (type == FaultType::MANUAL) {
+			faultStats.manualFaultCount++;
+		}
+
 		auto endTime = chrono::steady_clock::now();
 		auto elapsed = endTime - startTime;
 
 		// 記錄最近一次成功觸發異常的時間點
 		faultTime = endTime;
 		totalRunTime += elapsed;
+
+		
 
 		logevent(LogLevel::ERROR, "機台發生異常，原因: " + reason);
 	}
@@ -187,12 +199,15 @@ bool Device::tryAutoRecover() {
 	reset();
 	
 	if (start()) {
+		faultStats.recoverySuccessCount++;
 		logevent(LogLevel::INFO, "自動恢復成功");
 		return true;
 	}
 
-	//啟動不成功->原本的異常資訊已消失 回到IDLE
+	//啟動不成功->原本的異常資訊已消失 回到IDLE 
+	//不需要再增加 totalFaultCount，因為這仍然是同一次異常(ERROR)
 	state = status::ERROR;
+	faultStats.recoveryFailureCount++;
 	faultType = type;
 
 	// 更新異常時間，重新計算等待時間
@@ -286,5 +301,27 @@ string Device::getRecoveryStatusString() const {
 	if (recoveryCancelled) return "CANCELLED";
 
 	return "ON";
+
+}
+
+FaultStatistics Device::getFaultStatistics() const {
+
+	return faultStats;
+}
+
+bool Device::isMaintenanceRequired() const {
+
+	return getTotalRunTime() >= maintenancePolicy.maxRunTimeSeconds ||
+		faultStats.overheatCount >= maintenancePolicy.maxOverheatCount ||
+		faultStats.recoveryFailureCount >= maintenancePolicy.maxRecoveryFailureCount;
+}
+
+void Device::checkMaintenance() {
+
+	if (!isMaintenanceRequired() || maintenanceNotified) return;
+
+	logevent(LogLevel::WARNING, "設備需要維護");
+
+	maintenanceNotified = true;
 
 }

@@ -20,6 +20,20 @@ struct RecoveryPolicy {
 	int retryIntervalSeconds = 10;
 };
 
+struct FaultStatistics {
+	int totalFaultCount = 0;
+	int overheatCount = 0;
+	int manualFaultCount = 0;
+	int recoverySuccessCount = 0;
+	int recoveryFailureCount = 0;
+};
+
+struct MaintenancePolicy {
+	double maxRunTimeSeconds = 120;
+	int maxOverheatCount = 5;
+	int maxRecoveryFailureCount = 3;
+};
+
 class Device {
 
 private:
@@ -45,6 +59,12 @@ private:
 	void checkRetryExhausted();
 
 	bool recoveryCancelled = false;
+
+	FaultStatistics faultStats;
+
+	MaintenancePolicy maintenancePolicy;
+	bool maintenanceNotified = false;
+
 protected:
 	//因為未來 Motor 和 Camera 可能也會需要記錄自己的事件，所以 protected 比較適合
 	void logevent(LogLevel level, const std::string& message) const;
@@ -98,4 +118,11 @@ public:
 	std::string getFaultTypeString() const;
 
 	std::string getRecoveryStatusString() const;
+
+	FaultStatistics getFaultStatistics() const;
+
+	bool isMaintenanceRequired() const;
+	
+	void checkMaintenance();
+
 };
