@@ -5,24 +5,36 @@
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
-
+#include <utility>
 
 #include "DeviceManager.h"
 #include "Motor.h"
 #include "Camera.h"
 #include "Storage.h"
+#include "Logger.h"
 using namespace std;
+
+const Device* DeviceManager::findDevice(int id) const {
+	auto it = find_if(devices.begin(),devices.end(),[id](const unique_ptr<Device>& c) {
+		 return c->getId() == id;
+		}
+	);
+
+	if (it != devices.end()) return it->get();
+
+	return nullptr;
+}
 
 
 Device* DeviceManager::findDevice(int id) {
 
 	auto it = find_if(devices.begin(), devices.end(),
 		[id](const unique_ptr<Device>& c) {
-			return c->id == id;
+			return c->getId() == id;
 		}
 	);
 	if (it != devices.end()) {
-		return (*it).get();
+		return it->get();
 	}
 	return nullptr;
 }
@@ -86,22 +98,22 @@ void DeviceManager::triggerError(int id) {
 		return;
 	}
 
-	target->Trigger_error();
+	target->triggerError();
 	target->cancelAutoRecovery();
 }
 
-void DeviceManager::showDeviceStatus(int id) {
+void DeviceManager::showDeviceStatus(int id) const {
 
 	lock_guard<mutex> guard(deviceMutex);
 
-	Device* target = findDevice(id);
+	const Device* target = findDevice(id);
 
 	if (target == nullptr) {
 		cout << "找不到設備" << endl;
 		return;
 	}
 
-	target->show_status();
+	target->showStatus();
 }
 
 bool DeviceManager::addDevice(unique_ptr<Device> newDevice){
@@ -109,8 +121,8 @@ bool DeviceManager::addDevice(unique_ptr<Device> newDevice){
 	if (newDevice == nullptr) {
 		return false;
 	}
-	int id = newDevice->id;
-	string name = newDevice->name;
+	int id = newDevice->getId();
+	string name = newDevice->getName();
 
 	{
 		lock_guard<mutex> guard(deviceMutex);
@@ -145,7 +157,7 @@ bool DeviceManager::deleteDevice(int id) {
 
 		auto it = find_if(devices.begin(), devices.end(),
 			[id](const unique_ptr<Device>& c) {
-				return c->id == id;
+				return c->getId() == id;
 			}
 		);
 
@@ -154,7 +166,7 @@ bool DeviceManager::deleteDevice(int id) {
 			return false;
 		}
 	
-		name = (*it)->name;
+		name = (*it)->getName();
 		devices.erase(it);
 	}
 		cout << id << "刪除成功" << endl;
@@ -171,33 +183,33 @@ bool DeviceManager::sortDevices(SortOrder order) {
 	switch (order) {
 
 	case SortOrder::ID_ASC:
-		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
-			return a->id < b->id;
-			}
-
-		);
+		sort(devices.begin(), devices.end(), 
+			[](const unique_ptr<Device>& a, 
+			   const unique_ptr<Device>& b) {
+				return a->getId() < b->getId();
+			});
 		break;
 	case SortOrder::ID_DESC:
-		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
-			return a->id > b->id;
-			}
-
-		);
+		sort(devices.begin(), devices.end(), 
+			[](const unique_ptr<Device>& a, 
+			   const unique_ptr<Device>& b) {
+				return a->getId() > b->getId();
+			});
 		break;
 
 	case SortOrder::NAME_ASC:
-		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
-			return (a->name) < (b->name);
-			}
-
-		);
+		sort(devices.begin(), devices.end(), 
+			[](const unique_ptr<Device>& a,
+			   const unique_ptr<Device>& b) {
+				return (a->getName()) < (b->getName());
+			});
 		break;
 	case SortOrder::NAME_DESC:
-		sort(devices.begin(), devices.end(), [](const unique_ptr<Device>& a, const unique_ptr<Device>& b) {
-			return (a->name) > (b->name);
-			}
-
-		);
+		sort(devices.begin(), devices.end(), 
+			[](const unique_ptr<Device>& a,
+			   const unique_ptr<Device>& b) {
+				return (a->getName()) > (b->getName());
+			});
 		break;
 	default:
 		cout << "不合法的選項" << endl;
@@ -221,7 +233,7 @@ bool DeviceManager::updateMotorRPM(int id, int rpm) {
 
 	if (!motor->setRPM(rpm)) {
 		log = "Device " + to_string(id)
-			+ " - " + target->name
+			+ " - " + target->getName()
 			+ " RPM 參數不合法: " + to_string(rpm);
 		writeLog(LogLevel::WARNING, log);
 		return false;
@@ -229,7 +241,7 @@ bool DeviceManager::updateMotorRPM(int id, int rpm) {
 
 
 	log = "Device " + to_string(id)
-		+ " - " + target->name
+		+ " - " + target->getName()
 		+ " RPM 修改為 : " + to_string(rpm);
 	writeLog(LogLevel::INFO, log);
 	return true;
@@ -251,7 +263,7 @@ bool DeviceManager::updateCameraResolution(int id, const std::string& resolution
 
 	if (!camera->setResolution(resolution) ) {
 		log = "Device " + to_string(id)
-			+ " - " + target->name
+			+ " - " + target->getName()
 			+ " 解析度參數不合法: " + resolution;
 		writeLog(LogLevel::WARNING, log);
 		return false;
@@ -259,14 +271,14 @@ bool DeviceManager::updateCameraResolution(int id, const std::string& resolution
 
 
 	log = "Device " + to_string(id)
-		+ " - " + target->name
+		+ " - " + target->getName()
 		+ " 解析度修改為 : " + resolution;
 	writeLog(LogLevel::INFO, log);
 	return true;
 
 }
 
-void DeviceManager::showDevices() {
+void DeviceManager::showDevices() const{
 	lock_guard<mutex> guard(deviceMutex);
 
 	cout << "\nSystem Status: "
@@ -315,7 +327,7 @@ void DeviceManager::showDevices() {
 			<< setw(10) << retry
 			<< setw(15) << maintenance;
 			
-		c->show_status();
+		c->showStatus();
 	}
 }
 
@@ -324,7 +336,7 @@ void DeviceManager::simulateAll() {
 
 	for (const auto& c : devices) {
 		c->simulate();
-		if (emergencyStopped) {
+		if (!emergencyStopped) {
 			c->tryAutoRecover();
 		}
 		
@@ -369,16 +381,16 @@ void DeviceManager::save() const {
 	saveDevices(devices);
 }
 
-DeviceType DeviceManager::getDeviceType(int id) {
+DeviceType DeviceManager::getDeviceType(int id) const{
 	lock_guard<mutex> guard(deviceMutex);
 
-	Device* target = findDevice(id);
+	const Device* target = findDevice(id);
 	
 	if (target == nullptr) return DeviceType::NOT_FOUND;
 
-	Motor* motor = dynamic_cast<Motor*> (target);
+	const Motor* motor = dynamic_cast<const Motor*> (target);
 	if (motor != nullptr) return DeviceType::MOTOR;
-	Camera* camera = dynamic_cast<Camera*> (target);
+	const Camera* camera = dynamic_cast<const Camera*> (target);
 	if (camera != nullptr) return DeviceType::CAMERA;
 
 	return DeviceType::UNKNOWN;
@@ -420,7 +432,7 @@ bool DeviceManager::activateEmergencyStop() {
 		}
 		c->cancelAutoRecovery();
 	}
-	writeLog(LogLevel::WARNING, "以啟用緊急停止");
+	writeLog(LogLevel::WARNING, "已啟用緊急停止");
 	return true;
 }
 
@@ -441,10 +453,10 @@ bool DeviceManager::isEmergencyStopActive() const {
 
 }
 
-void DeviceManager::showDeviceHealth(int id) {
+void DeviceManager::showDeviceHealth(int id) const {
 	lock_guard<mutex> guard(deviceMutex);
 
-	Device* target = findDevice(id);
+	const Device* target = findDevice(id);
 	if (target == nullptr) {
 		cout << "找不到設備" << endl;
 		return;
@@ -455,8 +467,8 @@ void DeviceManager::showDeviceHealth(int id) {
 	cout << "\n========== Device Health ==========" << endl;
 
 	cout << left
-		<< setw(24) << "Device ID" << ": " << target->id << endl
-		<< setw(24) << "Device Name" << ": " << target->name << endl;
+		<< setw(24) << "Device ID" << ": " << target->getId() << endl
+		<< setw(24) << "Device Name" << ": " << target->getName() << endl;
 
 	cout << string(45, '-') << endl;
 

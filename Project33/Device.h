@@ -34,9 +34,17 @@ struct MaintenancePolicy {
 	int maxRecoveryFailureCount = 3;
 };
 
+struct DeviceHistory {
+	double totalRunTimeSeconds = 0.0;
+	FaultStatistics faultStats;
+	bool autoRecoveryEnabled = false;
+};
 class Device {
 
 private:
+	int id;
+	std::string name;
+
 	status state = status::IDLE;
 
 	//本次開始運轉的時間點
@@ -67,26 +75,28 @@ private:
 
 protected:
 	//因為未來 Motor 和 Camera 可能也會需要記錄自己的事件，所以 protected 比較適合
-	void logevent(LogLevel level, const std::string& message) const;
+	void logEvent(LogLevel level, const std::string& message) const;
+
+	std::string serializeHistory() const;
 
 
 public:
-	int id;
-	std::string name;
+
 	Device(int i, std::string n);
 
 	virtual ~Device() = default;
 
-	void Trigger_error(
+	void triggerError(
 		FaultType type = FaultType::MANUAL,
 		const std::string& reason = "手動觸發異常"
 	);
+	int getId() const;
+	const std::string& getName() const;
+
 	void reset();
 	virtual bool start();
 	virtual void stop();
-	void show_status() const;
-	//因為看不到value(rpm,resolution)
-	//void show() const;
+	void showStatus() const;
 	virtual void show() const;
 	//pure vitrual function
 	virtual std::string serialize() const = 0;
@@ -125,4 +135,7 @@ public:
 	
 	void checkMaintenance();
 
+	DeviceHistory getHistory() const;
+
+	bool restoreHistory(const DeviceHistory& history);
 };

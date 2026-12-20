@@ -128,7 +128,7 @@ void showDevices(const vector<unique_ptr<Device>>& device) { //const限制不能
 		cout << fixed << setprecision(2)
 			<< setw(14) << (to_string(c->getTotalRunTime())+" s");
 
-		c->show_status();
+		c->showStatus();
 	}
 }
 

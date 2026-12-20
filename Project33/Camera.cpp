@@ -30,7 +30,7 @@ bool Camera::start()  {
 
 		if (temperature > restartTemperature) {
 			writeLog(LogLevel::WARNING,
-				"Device " + to_string(id) + " " + name
+				"Device " + to_string(getId()) + " " + getName()
 				+ " 啟動失敗，溫度過高"
 				+ "，目前溫度: " + to_string(temperature)
 				+ "，允許啟動溫度: " + to_string(restartTemperature));
@@ -50,7 +50,10 @@ bool Camera::start()  {
 string Camera::serialize() const {
 	string message;
 
-	message = "Camera," + to_string(id) + "," + name + "," + resolution;
+	message = "Camera," + to_string(getId()) + ","
+		+ getName() + ","
+		+ resolution + ","
+		+ Device::serializeHistory();
 
 
 	return message;
@@ -91,7 +94,7 @@ void Camera::simulate() {
 
 		if (temperature >= maxTemperature) {
 
-			Trigger_error(FaultType::OVERHEAT,"溫度過高，目前溫度: "
+			triggerError(FaultType::OVERHEAT,"溫度過高，目前溫度: "
 				+ to_string(temperature) + "°C");
 
 			actualFPS = 0;

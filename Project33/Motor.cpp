@@ -31,7 +31,7 @@ bool Motor::start() {
 
 		if (temperature > restartTemperature) {
 			writeLog(LogLevel::WARNING,
-				"Device " + to_string(id) + " " + name
+				"Device " + to_string(getId()) + " " + getName()
 				+ " 啟動失敗，溫度過高"
 				+ "，目前溫度: " + to_string(temperature)
 				+ "，允許啟動溫度: " + to_string(restartTemperature));
@@ -53,7 +53,10 @@ bool Motor::start() {
 string Motor::serialize() const{
 	string message;
 
-	message = "Motor,"+to_string(id) + "," + name + "," + to_string(rpm);
+	message = "Motor," + to_string(getId()) + ","
+		+ getName() + ","
+		+ to_string(rpm) + ","
+		+ Device::serializeHistory();
 	
 	
 	return message;
@@ -96,7 +99,7 @@ void Motor::simulate() {
 
 		if (temperature >= maxTemperature) {
 
-			Trigger_error(FaultType::OVERHEAT,"溫度過高，目前溫度: "
+			triggerError(FaultType::OVERHEAT,"溫度過高，目前溫度: "
 				+ to_string(temperature) + "°C");
 			
 			actualRPM = 0;

@@ -137,6 +137,7 @@
     <ClCompile Include="Motor.cpp" />
     <ClCompile Include="Simulation.cpp" />
     <ClCompile Include="Storage.cpp" />
+    <ClCompile Include="Test.cpp" />
     <ClCompile Include="Utils.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -151,6 +152,7 @@
     <ClInclude Include="Motor.h" />
     <ClInclude Include="Simulation.h" />
     <ClInclude Include="Storage.h" />
+    <ClInclude Include="Test.h" />
     <ClInclude Include="Utils.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

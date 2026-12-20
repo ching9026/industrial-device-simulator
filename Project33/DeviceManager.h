@@ -38,6 +38,7 @@ class DeviceManager {
 
 		Device* findDevice(int id);
 
+		const Device* findDevice(int id) const;
 	public:
 		//讓編譯器產生預設建構子
 		DeviceManager() = default;
@@ -47,7 +48,7 @@ class DeviceManager {
 		void stopDevice(int id);
 		void resetDevice(int id);
 		void triggerError(int id);
-		void showDeviceStatus(int id);
+		void showDeviceStatus(int id) const;
 
 		bool addDevice(std::unique_ptr<Device> newDevice);
 		bool deleteDevice(int id);
@@ -56,7 +57,7 @@ class DeviceManager {
 		bool updateMotorRPM(int id, int rpm);
 		bool updateCameraResolution(int id, const std::string& resolution);
 
-		void showDevices();
+		void showDevices() const;
 
 		void simulateAll();
 
@@ -65,7 +66,7 @@ class DeviceManager {
 		void load();
 		void save() const;
 
-		DeviceType getDeviceType(int id);
+		DeviceType getDeviceType(int id) const;
 
 		bool setAutoRecoveryEnabled(int id, bool enabled);
 		bool resetDeviceRetryCount(int id);
@@ -74,5 +75,5 @@ class DeviceManager {
 		bool releaseEmergencyStop();
 		bool isEmergencyStopActive() const;
 
-		void showDeviceHealth(int id);
+		void showDeviceHealth(int id) const;
 };
