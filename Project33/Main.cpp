@@ -40,7 +40,7 @@ enum op {
 
 int main() {
 
-	constexpr bool TEST_MODE = true;
+	constexpr bool TEST_MODE = false;
 
 	if (TEST_MODE) {
 		return runAllTests() ? 0 : 1;

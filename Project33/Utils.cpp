@@ -12,7 +12,7 @@ using namespace std;
 
 
 void menu() {
-	cout << "請輸入數字0~11決定接下來的Action" << endl;
+	cout << "請輸入數字0~16決定接下來的Action" << endl;
 	cout << "0代表start" << endl;
 	cout << "1代表show_status" << endl;
 	cout << "2代表stop" << endl;
